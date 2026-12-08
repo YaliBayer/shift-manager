@@ -10,8 +10,9 @@ type Props = {
   onSubmit: (date: string, kind: ShiftRequest['kind'], reason: string, customStatusId?: string) => Promise<void>
   onDecide: (id: string, decision: 'approved' | 'denied', note: string, shiftId?: string) => Promise<void>
   onRevoke: (id: string) => Promise<void>
+  onCancel: (id: string) => Promise<void>
 }
-const STATES = { pending: 'ממתינה', approved: 'אושרה', denied: 'נדחתה' }
+const STATES = { pending: 'ממתינה', approved: 'אושרה', denied: 'נדחתה', cancelled: 'בוטלה' }
 
 export default function RequestsPanel(props: Props) {
   const { week, member, requests, data, busy, dirty } = props
@@ -54,15 +55,16 @@ export default function RequestsPanel(props: Props) {
     {member.role === 'manager' && dirty && <p className="validation-message">יש לשמור או לבטל שינויים בסידור לפני טיפול בבקשות.</p>}
     <div className="request-list">
       {weekly.map((request) => <RequestRow key={request.id} request={request} data={data} manager={member.role === 'manager'}
-        disabled={busy || dirty} onDecide={props.onDecide} onRevoke={props.onRevoke} />)}
+        ownRequest={request.user_id === member.user_id}
+        disabled={busy || dirty} onDecide={props.onDecide} onRevoke={props.onRevoke} onCancel={props.onCancel} />)}
       {weekly.length === 0 && <p>אין בקשות לשבוע זה.</p>}
     </div>
   </details>
 }
 
-function RequestRow({ request, data, manager, disabled, onDecide, onRevoke }: {
+function RequestRow({ request, data, manager, ownRequest, disabled, onDecide, onRevoke, onCancel }: {
   request: ShiftRequest; data: ScheduleData; manager: boolean; disabled: boolean; onDecide: Props['onDecide']
-  onRevoke: Props['onRevoke']
+  ownRequest: boolean; onRevoke: Props['onRevoke']; onCancel: Props['onCancel']
 }) {
   const [note, setNote] = useState('')
   const [shiftId, setShiftId] = useState('')
@@ -91,10 +93,16 @@ function RequestRow({ request, data, manager, disabled, onDecide, onRevoke }: {
     {request.decision_note && <p>תשובת מנהל: {request.decision_note}</p>}
     {request.status === 'approved' && request.assigned_shift_id && <p>משמרת שאושרה: {data.shifts.find((shift) => shift.id === request.assigned_shift_id)?.name ?? REQUEST_LABELS[request.kind]}</p>}
     {request.kind === 'custom' && <p>{status?.blocksShifts ? 'הסטטוס המבוקש חוסם שיבוץ.' : 'הסטטוס המבוקש לתצוגה בלבד, ללא חסימת שיבוץ.'}</p>}
-    {manager && request.status === 'approved' && request.kind === 'constraint' &&
+    {ownRequest && request.status === 'pending' &&
       <button type="button" className="button secondary" disabled={disabled} onClick={() => {
-        if (window.confirm('לבטל את אישור האילוץ ולהחזיר את הבקשה להמתנה? החסימה תוסר, אך שיבוצים שהוסרו בעבר לא ישוחזרו.')) onRevoke(request.id)
-      }}>ביטול אישור אילוץ</button>}
+        if (window.confirm('לבטל את הבקשה הממתינה? ניתן להגיש בקשה חדשה לאחר הביטול.')) onCancel(request.id)
+      }}>ביטול הבקשה שלי</button>}
+    {manager && request.status === 'approved' &&
+      <button type="button" className="button secondary" disabled={disabled} onClick={() => {
+        if (window.confirm(shiftRequest
+          ? 'לבטל את האישור ולהחזיר את הבקשה להמתנה? העובד יוסר מהמשמרת שאושרה. נעילות ושיבוצי עובדים אחרים יישמרו. יש לפרסם מחדש את השבוע כדי לעדכן את העובדים.'
+          : 'לבטל את האישור ולהחזיר את הבקשה להמתנה? הסטטוס של הבקשה יוסר. שיבוצים שהוסרו בעבר לא ישוחזרו.')) onRevoke(request.id)
+      }}>ביטול אישור הבקשה</button>}
     {manager && request.status === 'pending' && <>
       {shiftRequest && <>
         <label>משמרת לשיבוץ בעת האישור<select value={shiftId} onChange={(event) => setShiftId(event.target.value)}>

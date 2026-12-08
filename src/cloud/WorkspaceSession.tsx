@@ -226,7 +226,11 @@ export default function WorkspaceSession({ client, workspaceId, userId, onBack, 
               onRevoke={(id) => perform(async () => {
                 const result = await client.rpc('sm_revoke_request_approval', { p_request: id, p_revision: model.snapshot.revision })
                 if (result.error) throw result.error
-              }, 'האישור בוטל והבקשה חזרה להמתנה. החסימה הוסרה; השיבוצים והנעילות לא שונו.')} />
+              }, 'האישור בוטל והבקשה חזרה להמתנה. הסטטוס או שיבוץ העובד הוסרו; הנעילות נשמרו. שינויי משמרות דורשים פרסום מחדש.')}
+              onCancel={(id) => perform(async () => {
+                const result = await client.rpc('sm_cancel_request', { p_request: id })
+                if (result.error) throw result.error
+              }, 'הבקשה בוטלה. ניתן להגיש בקשה חדשה.')} />
           </div>,
         }} />
       </fieldset>

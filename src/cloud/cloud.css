@@ -42,6 +42,7 @@
 .request-state { display: inline-block; padding: 4px 10px; margin-right: 12px; border-radius: 5px; background: #fff3cc; }
 .request-state.approved { background: #d3efcd; }
 .request-state.denied { background: #f4d2d2; }
+.request-state.cancelled { background: #e3e8f1; }
 .cloud-schedule:disabled { opacity: .8; }
 @media (max-width: 720px) {
   .cloud-card { padding: 18px; }

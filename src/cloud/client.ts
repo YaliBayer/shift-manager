@@ -16,7 +16,7 @@ export type Member = {
 export type Invite = { id: string; workspace_id: string; token: string; expires_at: string; revoked: boolean }
 export type ShiftRequest = {
   id: string; workspace_id: string; user_id: string; worker_id: string; request_date: string
-  kind: RequestKind; reason: string; status: 'pending' | 'approved' | 'denied'
+  kind: RequestKind; reason: string; status: 'pending' | 'approved' | 'denied' | 'cancelled'
   custom_status_id: string | null; custom_status: DailyStatus | null; assigned_shift_id: string | null
   decision_note: string; decided_by: string | null; created_at: string; decided_at: string | null
 }
@@ -45,6 +45,7 @@ type Database = {
       sm_submit_request: { Args: { p_workspace: string; p_date: string; p_kind: RequestKind; p_reason: string; p_custom_status_id?: string | null }; Returns: string }
       sm_decide_request: { Args: { p_request: string; p_decision: 'approved' | 'denied'; p_note: string; p_revision: number; p_shift_id?: string | null }; Returns: undefined }
       sm_revoke_request_approval: { Args: { p_request: string; p_revision: number }; Returns: undefined }
+      sm_cancel_request: { Args: { p_request: string }; Returns: undefined }
     }
   }
 }
@@ -76,6 +77,9 @@ const errors: Record<string, string> = {
   WORKSPACE_NOT_FOUND: 'סביבת העבודה כבר אינה קיימת.',
   MEMBERSHIP_REQUIRED: 'אין לך הרשאה לסביבה זו.',
   REQUEST_NOT_APPROVED_CONSTRAINT: 'ניתן לבטל אישור רק של בקשת אילוץ מאושרת. רענן את הרשימה.',
+  REQUEST_NOT_APPROVED: 'ניתן לבטל אישור רק של בקשה מאושרת. רענן את הרשימה.',
+  REQUEST_NOT_PENDING: 'ניתן לבטל רק בקשה שעדיין ממתינה. רענן את הרשימה.',
+  REQUEST_OWNER_REQUIRED: 'ניתן לבטל רק בקשה שלך בסביבה שבה אתה חבר.',
   REQUEST_STATUS_CHANGED: 'הסטטוס בתאריך השתנה ואינו שייך לאישור זה. לא הוסר מידע; יש לבדוק את התא.',
   INVALID_WEEK: 'ניתן לפרסם רק שבוע שמתחיל ביום ראשון.',
   INVALID_CUSTOM_STATUS: 'הסטטוס המותאם אינו זמין. רענן ובחר סטטוס שמור מהרשימה.',
