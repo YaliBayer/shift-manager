@@ -46,6 +46,8 @@ type Database = {
       sm_decide_request: { Args: { p_request: string; p_decision: 'approved' | 'denied'; p_note: string; p_revision: number; p_shift_id?: string | null }; Returns: undefined }
       sm_revoke_request_approval: { Args: { p_request: string; p_revision: number }; Returns: undefined }
       sm_cancel_request: { Args: { p_request: string }; Returns: undefined }
+      sm_create_calendar_link: { Args: { p_workspace: string }; Returns: string }
+      sm_revoke_calendar_link: { Args: { p_workspace: string }; Returns: undefined }
     }
   }
 }
@@ -62,6 +64,13 @@ if (url && key) {
 export const supabase = configuredClient
 export const configurationError = setupError
 export type CloudClient = NonNullable<typeof supabase>
+
+export function calendarUrl(token: string) {
+  if (!url || !/^[a-f0-9]{64}$/.test(token)) throw new Error('לא ניתן ליצור כתובת יומן תקינה.')
+  const feed = new URL(`${url.replace(/\/$/, '')}/functions/v1/calendar`)
+  feed.searchParams.set('token', token)
+  return feed.toString()
+}
 
 const errors: Record<string, string> = {
   MANAGER_REQUIRED: 'הפעולה מותרת למנהלים בלבד. רענן כדי לעדכן את ההרשאות.',

@@ -6,6 +6,7 @@ import type { ScheduleData } from '../schedule-data'
 import { cloudError, invitationUrl } from './client'
 import type { CloudClient, Invite, Member, ShiftRequest } from './client'
 import RequestsPanel from './RequestsPanel'
+import CalendarSubscription from './CalendarSubscription'
 
 type Snapshot = { data: ScheduleData; revision: number }
 type Model = {
@@ -169,6 +170,7 @@ export default function WorkspaceSession({ client, workspaceId, userId, onBack, 
     </div>
     {!model && !error && <p className="cloud-page">טוען סביבה…</p>}
     {model && me && <>
+      {me.worker_id && <CalendarSubscription key={`${workspaceId}:${userId}:${me.worker_id}`} client={client} workspaceId={workspaceId} />}
       {manager && showSettings && <section className="workspace-settings card">
         <h2>חברים והרשאות</h2>
         <p>חבר חדש יכול לצפות בלבד. קשר אותו לרשומת עובד כדי שיוכל להגיש בקשות עבור עצמו. קידום למנהל מאפשר עריכה ואישור בקשות.</p>

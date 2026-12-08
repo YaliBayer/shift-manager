@@ -37,6 +37,38 @@ Blocking statuses apply to every date a shift covers, including overnight and
 cross-week shifts. Existing assignments must be removed explicitly before saving
 a conflicting blocking status; protected shifts are never silently overwritten.
 
+## Personal calendar subscriptions
+
+Linked workers can open **היומן האישי שלי — Google Calendar**, create a private
+subscription URL, and paste it into Google Calendar on desktop under **Other
+calendars → + → From URL**. Subscribe rather than importing an ICS file to receive
+updates. Google controls refresh timing; changes may take hours to appear.
+
+Deploy this feature before creating links:
+
+1. Apply all outstanding migrations in filename order, including
+   `202612080002_calendar_subscriptions.sql`.
+2. Deploy the Supabase Edge Function:
+   `supabase functions deploy calendar --project-ref YOUR_PROJECT_REF --no-verify-jwt`.
+   The endpoint deliberately accepts unauthenticated calendar clients, but requires
+   a high-entropy private token. It uses Supabase's supplied `SUPABASE_URL` and
+   `SUPABASE_ANON_KEY`; no service-role key or Google OAuth credentials are needed.
+3. Deploy the updated frontend. Republish existing weeks to include their personal
+   statuses in the calendar; previously published shifts work without republishing.
+
+Each link is limited to one account's linked worker in one workspace. Only
+published shifts and published daily status titles/dates are exported, not notes,
+requests, coworkers' events, or manager drafts. Shift times use `Asia/Jerusalem`,
+including daylight saving; overnight and grouped shifts remain single events.
+Publishing again updates the same event IDs, including removals.
+
+Treat links like passwords. Only hashes are stored. Generating a new link revokes
+the previous one; revocation, membership removal, worker reassignment, and workspace
+deletion invalidate access. Revocation cannot erase copies a calendar client already
+downloaded. Links are not stored in browser storage, so keep the subscribed URL in
+Google Calendar or generate a replacement when needed. Avoid logging feed URLs or
+query strings in external proxies/analytics.
+
 ## Run locally
 
 Use Node.js 22.18 or newer.
