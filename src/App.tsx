@@ -27,6 +27,7 @@ import { isShiftRequest } from './requests'
 import { assignmentConflictMessage } from './assignment-errors'
 import StatusSettings, { StatusBadge, StatusCreator } from './StatusSettings'
 import WorkerWeekTable from './WorkerWeekTable'
+import { statisticsRangeError, workerStatistics } from './worker-statistics'
 
 type Tab = 'schedule' | 'workers' | 'shifts'
 
@@ -167,6 +168,18 @@ function App({ cloud }: { cloud?: CloudSchedule }) {
   const weekGesture = useRef({ x: 0, lastMove: 0, wheel: 0 })
   const [weekStart, setWeekStart] = useState(toDateKey(getSunday()))
   const [tab, setTab] = useState<Tab>('schedule')
+  const [statisticsStart, setStatisticsStart] = useState(() => {
+    const today = new Date()
+    return toDateKey(new Date(today.getFullYear(), today.getMonth(), 1, 12))
+  })
+  const [statisticsEnd, setStatisticsEnd] = useState(() => {
+    const today = new Date()
+    return toDateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0, 12))
+  })
+  const statisticsError = statisticsRangeError(statisticsStart, statisticsEnd)
+  const statistics = useMemo(() => tab === 'workers' && !statisticsError
+    ? workerStatistics(workers, shifts, assignments, dailyStatuses, statisticsStart, statisticsEnd)
+    : null, [tab, statisticsError, workers, shifts, assignments, dailyStatuses, statisticsStart, statisticsEnd])
   const [editingWorker, setEditingWorker] = useState<Worker | null>(null)
   const [editingShift, setEditingShift] = useState<ShiftTemplate | null>(null)
   const [notice, setNotice] = useState('')
@@ -712,8 +725,19 @@ function App({ cloud }: { cloud?: CloudSchedule }) {
                 }
               >+ הוספת עובד</button>
             </section>
+            <section className="card worker-statistics-range">
+              <h2>סטטיסטיקה לפי טווח תאריכים</h2>
+              <div className="form-grid">
+                <label><span>מתאריך</span><input type="date" required value={statisticsStart} max={statisticsEnd || undefined} onChange={(event) => setStatisticsStart(event.target.value)} /></label>
+                <label><span>עד תאריך (כולל)</span><input type="date" required value={statisticsEnd} min={statisticsStart || undefined} onChange={(event) => setStatisticsEnd(event.target.value)} /></label>
+              </div>
+              <p>הספירה לפי הסידור הנוכחי, כולל טיוטות ושיבוצים עתידיים — לא דיווח נוכחות. משמרת נספרת פעם אחת לפי תאריך תחילתה; משמרות שבת רצופות נספרות בקטגוריה נפרדת ואינן נכללות בספירת יום ולילה, גם אם התחילו ביום חמישי. ימי חופש כוללים רק חופש, חג וחו״ל שסומנו בתאריכים בטווח, ללא שישי ושבת, אילוץ, אפטר או בקשות ממתינות. משמרות בסוף השבוע נספרות כרגיל.</p>
+              {statisticsError && <p role="alert" className="validation-message">{statisticsError}</p>}
+            </section>
             <section className="management-grid">
-              {workers.map((worker) => (
+              {workers.map((worker) => {
+                const stats = statistics?.get(worker.id)
+                return (
                 <article className="worker-card card" key={worker.id}>
                   <div className="worker-card-header">
                     <span className="avatar large">{worker.name.charAt(0)}</span>
@@ -731,6 +755,19 @@ function App({ cloud }: { cloud?: CloudSchedule }) {
                     <div><dt>סוגי שיבוץ מותרים</dt><dd>{worker.groupedOnly ? 'שבת רצופה בלבד' : 'רגילות ושבת לפי הרשאה'}</dd></div>
                     <div><dt>משמרות לילה</dt><dd>{worker.allowNightShifts === false ? 'לא מורשה, גם לא ידנית' : worker.manualNightOnly ? 'שיבוץ ידני בלבד' : 'שיבוץ אוטומטי מותר'}</dd></div>
                   </dl>
+                  {stats && <section className="worker-statistics" aria-label={`סטטיסטיקה עבור ${worker.name}`}>
+                    <h4>סיכום לטווח שנבחר</h4>
+                    <dl>
+                      <div><dt>משמרות יום</dt><dd>{stats.day}</dd></div>
+                      <div><dt>משמרות לילה</dt><dd>{stats.night}</dd></div>
+                      <div><dt>משמרות שבת</dt><dd>{stats.grouped}</dd></div>
+                      <div><dt>סה״כ משמרות</dt><dd>{stats.total}</dd></div>
+                      <div><dt>חופש</dt><dd>{stats.leave}</dd></div>
+                      <div><dt>חג</dt><dd>{stats.holiday}</dd></div>
+                      <div><dt>חו״ל</dt><dd>{stats.abroad}</dd></div>
+                      <div><dt>סה״כ ימי חופש</dt><dd>{stats.daysOff}</dd></div>
+                    </dl>
+                  </section>}
                   <div className="availability-row">
                     <span>ימים מועדפים</span>
                     <div>{worker.preferredDays.length ? worker.preferredDays.map((day) => <b className="preferred" key={day}>{DAY_NAMES[day]}</b>) : <i>לא הוגדרו</i>}</div>
@@ -740,7 +777,8 @@ function App({ cloud }: { cloud?: CloudSchedule }) {
                     <div>{worker.excludedDays.length ? worker.excludedDays.map((day) => <b className="excluded" key={day}>{DAY_NAMES[day]}</b>) : <i>זמין בכל השבוע</i>}</div>
                   </div>
                 </article>
-              ))}
+                )
+              })}
             </section>
           </>
         )}

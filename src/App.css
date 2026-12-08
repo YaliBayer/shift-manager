@@ -554,6 +554,34 @@ h1 {
   padding: 21px;
 }
 
+.worker-statistics-range {
+  margin-bottom: 18px;
+  padding: 20px;
+}
+
+.worker-statistics-range h2 {
+  font-size: 20px;
+}
+
+.worker-statistics-range p {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.worker-statistics {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.worker-statistics h4 {
+  margin: 0;
+}
+
+.worker-statistics dd {
+  font-size: 20px;
+}
+
 .worker-card-header {
   display: flex;
   align-items: center;
